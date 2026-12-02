@@ -57,28 +57,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_304377.main := by
     · simpa using f1
     · simpa using f2
   · funext i
-    fin_cases i
-    · have h := OMA.row_zero (v 0) u c (hv 0) (huv 0)
+    fin_cases i <;>
       simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, Matrix.of_apply, Fin.isValue,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply]
-      linear_combination h
-    · have h := OMA.row_zero (v 1) u c (hv 1) (huv 1)
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, Matrix.of_apply, Fin.isValue,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply]
-      linear_combination h
-    · have h := OMA.row_zero (v 2) u c (hv 2) (huv 2)
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, Matrix.of_apply, Fin.isValue,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply]
-      linear_combination h
-    · have h := OMA.row_zero (v 3) u c (hv 3) (huv 3)
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, Matrix.of_apply, Fin.isValue,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply]
-      linear_combination h
-    · have h := OMA.row_zero (v 4) u c (hv 4) (huv 4)
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, Matrix.of_apply, Fin.isValue,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply]
-      linear_combination h
-    · have h := OMA.row_zero (v 5) u c (hv 5) (huv 5)
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, Matrix.of_apply, Fin.isValue,
-        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply]
-      linear_combination h
+        Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, Pi.zero_apply] <;>
+      first
+        | linear_combination OMA.row_zero (v 0) u c (hv 0) (huv 0)
+        | linear_combination OMA.row_zero (v 1) u c (hv 1) (huv 1)
+        | linear_combination OMA.row_zero (v 2) u c (hv 2) (huv 2)
+        | linear_combination OMA.row_zero (v 3) u c (hv 3) (huv 3)
+        | linear_combination OMA.row_zero (v 4) u c (hv 4) (huv 4)
+        | linear_combination OMA.row_zero (v 5) u c (hv 5) (huv 5)
