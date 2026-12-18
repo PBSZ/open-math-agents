@@ -1,54 +1,49 @@
 import OMAStatements.S_oeis_a392666
 
-open OMA.S_oeis_a392666 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a392666.main := by
-  have hrec : ∀ n k : ℕ, 1 < k → k < n + 1 →
-      T (n + 1) k = (-5 * ((n : ℤ) + 1) + 5 * k + 1) * T n (k - 1) + (-5 * k + 5 + 1) * T n k := by
-    intro n k _ _
+/-!
+Xin Chen and Yudian Chen, OEIS A392666. We strengthen the bounds on both parities.
+
+The two coefficients are negative and sum to 2 - 5n. From an even row
+this immediately bounds the next interior from above. From an odd row
+at least one parent is interior, and its contribution pays for either
+endpoint.
+-/
+
+open OMA.S_oeis_a392666
+
+private theorem bounds (n : ℕ) : ∀ k, 1 ≤ k → k ≤ n →
+    if k = 1 ∨ k = n then T n k = 1
+    else if Even n then 1 ≤ T n k else T n k ≤ 2 - 5 * ((n : ℤ) - 1) := by
+  induction n with
+  | zero => intros; omega
+  | succ n ih =>
+    intro k lo hi
     rw [T]
-    split_ifs <;> first | rfl | omega
-  have hp : ∀ m : ℕ, 10 * m ≤ 4 ^ m + 14 := by
-    intro m
-    induction m with
-    | zero => norm_num
-    | succ m ih =>
-      have := Nat.lt_pow_self (by norm_num : 1 < 4) (n := m)
-      rw [pow_succ]
-      omega
-  have hu : ∀ n : ℕ, 2 ≤ n → 10 * T n 2 = (-4 : ℤ) ^ n + 14 - 10 * n ∧
-      10 * T n (n - 1) = (-4 : ℤ) ^ n + 14 - 10 * n := by
-    intro n hn
-    induction n, hn using Nat.le_induction with
-    | base => norm_num [T]
-    | succ n hn ih =>
-      obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      rw [hrec n 2 (by omega) (by omega), show (2 : ℕ) - 1 = 1 from rfl, show n + 1 - 1 = n by omega,
-        hrec n n (by omega) (by omega), show T n 1 = 1 by simp [hm, T], show T n n = 1 by simp [hm, T]]
-      push_cast
-      exact ⟨by linear_combination (-4 : ℤ) * ih.1, by linear_combination (-4 : ℤ) * ih.2⟩
-  have hc : ∀ n k : ℕ, 1 < k → k < n + 1 →
-      -5 * ((n : ℤ) + 1) + 5 * k + 1 ≤ 0 ∧ -5 * (k : ℤ) + 5 + 1 ≤ 0 := by
-    intros
-    omega
-  have key : ∀ n : ℕ, (Even n → ∀ k, 1 ≤ k → k ≤ n → 0 ≤ T n k) ∧
-      (¬ Even n → ∀ k, 2 ≤ k → k + 1 ≤ n → T n k ≤ 0) := by
-    intro n
-    induction n with
-    | zero => exact ⟨fun _ k _ _ => by omega, fun h => (h ⟨0, rfl⟩).elim⟩
-    | succ n ih =>
-      refine ⟨fun he k h1 h2 => ?_, fun ho k h1 h2 => ?_⟩
-      · have hq : (10 : ℤ) * (n + 1) ≤ 4 ^ (n + 1) + 14 := by exact_mod_cast hp (n + 1)
-        rcases (show k = 1 ∨ k = n + 1 ∨ k = 2 ∨ k = n ∨ 3 ≤ k ∧ k + 1 ≤ n by omega) with
-          rfl | rfl | hk | hk | hk
-        · simp [T]
-        · simp [T]
-        all_goals try (rw [hk]; obtain ⟨h3, h4⟩ := hu (n + 1) (by omega); rw [he.neg_pow] at h3 h4; push_cast [Nat.add_sub_cancel] at h3 h4; linarith)
-        rw [hrec n k (by omega) (by omega)]
-        obtain ⟨c1, c2⟩ := hc n k (by omega) (by omega)
-        nlinarith [ih.2 (Nat.even_add_one.mp he) (k - 1) (by omega) (by omega),
-          ih.2 (Nat.even_add_one.mp he) k (by omega) (by omega)]
-      · rw [hrec n k (by omega) (by omega)]
-        obtain ⟨c1, c2⟩ := hc n k (by omega) (by omega)
-        have hev : Even n := by simpa [Nat.even_add_one] using ho
-        nlinarith [ih.1 hev (k - 1) (by omega) (by omega), ih.1 hev k (by omega) (by omega)]
-  exact fun n k he => (key n).1 he k
+    split
+    · rfl
+    · rename_i h
+      have hk : 1 < k ∧ k < n + 1 := by omega
+      rw [if_pos hk]
+      simp only [Nat.even_add_one, Nat.cast_succ]
+      have l := ih (k - 1) (by omega) (by omega)
+      have r := ih k lo (by omega)
+      have u : -5 * ((n : ℤ) + 1) + 5 * k + 1 ≤ -4 := by omega
+      have v : -5 * (k : ℤ) + 5 + 1 ≤ -4 := by omega
+      by_cases e : Even n
+      · rw [if_neg (not_not.mpr e)]
+        have hl : 1 ≤ T n (k-1) := by split_ifs at l <;> omega
+        have hr : 1 ≤ T n k := by split_ifs at r <;> omega
+        nlinarith only [hl, hr, u, v]
+      · rw [if_pos e]
+        have hn : 3 ≤ (n : ℤ) := by rw [Nat.even_iff] at e; omega
+        have hl : T n (k-1) ≤ 1 := by split_ifs at l <;> omega
+        have hr : T n k ≤ 1 := by split_ifs at r <;> omega
+        have p : T n (k-1) ≤ 2 - 5 * ((n : ℤ) - 1) ∨
+            T n k ≤ 2 - 5 * ((n : ℤ) - 1) := by
+          split_ifs at l r <;> omega
+        rcases p with b | b <;> nlinarith only [hl, hr, hn, b, u, v]
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a392666.main := by
+  intro n k e lo hi
+  have h := bounds n k lo hi
+  split_ifs at h <;> omega

@@ -1,59 +1,49 @@
 import OMAStatements.S_oeis_a392665
 
+/-!
+Xin Chen and Yudian Chen, OEIS A392665. We strengthen the bounds on both parities.
+
+The two coefficients are negative and sum to 2 - 4n. From an even row
+this immediately bounds the next interior from above. From an odd row
+at least one parent is interior, and its contribution pays for either
+endpoint.
+-/
+
 open OMA.S_oeis_a392665
 
-private def rowNonneg (n : ℕ) := ∀ k, 1 ≤ k → k ≤ n → 0 ≤ T n k
-
-private theorem borders (n : ℕ) (hn : 0 < n) : T n 1 = 1 ∧ T n n = 1 := by
-  cases n <;> simp_all [T]
-
-private theorem A392665.rowRecurrence (n k : ℕ) (a : 1 < k) (b : k < n+1) :
-    T (n+1) k = (-4*((n : ℤ)+1)+4*k+1)*T n (k-1) + (-4*(k : ℤ)+5)*T n k := by
-  simp [T, a, b, a.ne', b.ne]
-  omega
-
--- At either edge the recurrence is the same affine map of the preceding edge.
-private theorem edges (n : ℕ) (hn : 2 ≤ n) :
-    T (n+1) 2 = 5-4*(n : ℤ)-3*T n 2 ∧
-    T (n+1) n = 5-4*(n : ℤ)-3*T n (n-1) := by
-  obtain ⟨left, right⟩ := borders n (by omega)
-  constructor <;> rw [A392665.rowRecurrence _ _ (by omega) (by omega)]
-  · rw [show (2 : ℕ) - 1 = 1 by decide, left]; ring
-  · rw [right]; ring
-
--- Composing the edge map twice gives 9 times the old edge plus 8n - 14.
-private theorem two_rows (n : ℕ) (hn : 2 ≤ n) (h : rowNonneg n) : rowNonneg (n+2) := by
-  have middleNonpos (k : ℕ) (a : 1 < k) (b : k < n+1) : T (n+1) k ≤ 0 := by
-    rw [A392665.rowRecurrence _ _ a b]
-    refine add_nonpos ?_ ?_ <;> exact mul_nonpos_of_nonpos_of_nonneg (by omega) (h _ (by omega) (by omega))
-  obtain ⟨l, r⟩ := edges n hn
-  obtain ⟨l', r'⟩ := edges (n+1) (by omega)
-  simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] at l' r'
-  intro k a b
-  have ends := borders (n+2) (by omega)
-  rcases (show k=1 ∨ k=n+2 ∨ k=2 ∨ k=n+1 ∨ (2<k ∧ k≤n) by omega) with h1 | h2 | h3 | h4 | hk
-  · simp [h1, ends.1]
-  · simp [h2, ends.2]
-  · rw [h3, l', l]
-    have := h 2 (by omega) hn
-    omega
-  · rw [h4, r', r]
-    have := h (n-1) (by omega) (by omega)
-    omega
-  · rw [A392665.rowRecurrence (n+1) k (by omega) (by omega)]
-    refine add_nonneg ?_ ?_ <;> exact mul_nonneg_of_nonpos_of_nonpos (by omega) (middleNonpos _ (by omega) (by omega))
+private theorem bounds (n : ℕ) : ∀ k, 1 ≤ k → k ≤ n →
+    if k = 1 ∨ k = n then T n k = 1
+    else if Even n then 1 ≤ T n k else T n k ≤ 2 - 4 * ((n : ℤ) - 1) := by
+  induction n with
+  | zero => intros; omega
+  | succ n ih =>
+    intro k lo hi
+    rw [T]
+    split
+    · rfl
+    · rename_i h
+      have hk : 1 < k ∧ k < n + 1 := by omega
+      rw [if_pos hk]
+      simp only [Nat.even_add_one, Nat.cast_succ]
+      have l := ih (k - 1) (by omega) (by omega)
+      have r := ih k lo (by omega)
+      have u : -4 * ((n : ℤ) + 1) + 4 * k + 1 ≤ -3 := by omega
+      have v : -4 * (k : ℤ) + 4 + 1 ≤ -3 := by omega
+      by_cases e : Even n
+      · rw [if_neg (not_not.mpr e)]
+        have hl : 1 ≤ T n (k-1) := by split_ifs at l <;> omega
+        have hr : 1 ≤ T n k := by split_ifs at r <;> omega
+        nlinarith only [hl, hr, u, v]
+      · rw [if_pos e]
+        have hn : 3 ≤ (n : ℤ) := by rw [Nat.even_iff] at e; omega
+        have hl : T n (k-1) ≤ 1 := by split_ifs at l <;> omega
+        have hr : T n k ≤ 1 := by split_ifs at r <;> omega
+        have p : T n (k-1) ≤ 2 - 4 * ((n : ℤ) - 1) ∨
+            T n k ≤ 2 - 4 * ((n : ℤ) - 1) := by
+          split_ifs at l r <;> omega
+        rcases p with b | b <;> nlinarith only [hl, hr, hn, b, u, v]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a392665.main := by
-  have rows (m : ℕ) : rowNonneg (2*m) := by
-    induction m with
-    | zero => intro k a b; omega
-    | succ m ih =>
-      cases m with
-      | zero =>
-        intro k a b
-        obtain rfl | rfl : k=1 ∨ k=2 := by omega
-        all_goals decide
-      | succ m => rw [Nat.mul_succ]; exact two_rows _ (by omega) ih
-  rintro n k ⟨m, rfl⟩
-  simpa [two_mul] using rows m k
-
+  intro n k e lo hi
+  have h := bounds n k lo hi
+  split_ifs at h <;> omega
